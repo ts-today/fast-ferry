@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferry Commute Rain</title>
+<meta name="theme-color" content="#1d2326">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, glanceable, morning-at-the-door
+   IDEA: a ferry departure board crossed with a rain-gear tag
+   PICTURE: big 1-2-3 gear number per direction + hourly rain strip with your ride windows marked
+   COLOUR/TYPE: wet-asphalt charcoal, slicker yellow, rain blue; Barlow Condensed like dock signage
+   LAYOUT: verdict band, then AM / PM cards, then strip, then boat + ride settings */
+:root{--bg:#f3f4f2;--card:#fff;--ink:#1b2022;--mute:#5d676b;--line:#dfe3e1;--top:#1d2326;--topink:#f3f4f2;--y:#ffd23f;--b1:#cfe3ee;--b2:#ffd23f;--b3:#2f6fa3;--bar:#4a8fc2;--win:rgba(255,210,63,.35)}
+@media(prefers-color-scheme:dark){:root{--bg:#111517;--card:#1a2023;--ink:#eef1f0;--mute:#9aa5a9;--line:#2b3337;--top:#0b0e0f;--b1:#2c4552;--b3:#5b9bd0;--bar:#5b9bd0;--win:rgba(255,210,63,.22)}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--top);color:var(--topink);padding:18px 0 22px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:30px;margin:0;flex:1}
+.days{display:flex;gap:6px}
+.days button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #4b555a;background:transparent;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--y);color:#1b2022;border-color:var(--y);font-weight:600}
+.verdict{margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.tag{width:92px;height:92px;border-radius:18px;display:grid;place-items:center;font-size:64px;background:var(--b1);color:#1b2022}
+.tag.l2{background:var(--b2)}.tag.l3{background:var(--b3);color:#fff}
+.verdict .big{font-size:clamp(26px,6vw,38px);margin:0}
+.verdict p{margin:4px 0 0;color:#c4cccf}
+.meta{font-size:13px;color:#9aa5a9;margin-top:12px}
+.meta button{background:none;border:0;color:var(--y);text-decoration:underline;cursor:pointer;padding:0 4px;min-height:32px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="row">
+      <h1>Ferry commute rain</h1>
+      <div class="days" role="group" aria-label="Day">
+        <button id="d0" aria-pressed="true">Today</button>
+        <button id="d1" aria-pressed="false">Tomorrow</button>
+      </div>
+    </div>
+    <div class="verdict">
+      <div class="tag" id="packTag">–</div>
+      <div><h2 class="big" id="packHead">Loading forecast…</h2><p id="packSub">Checking Kingston and downtown Seattle.</p></div>
+    </div>
+    <div class="meta"><span id="updated"></span><button id="refresh">Refresh</button></div>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 40px}
+.legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.lh{display:flex;gap:12px;align-items:center}
+.lh .tag{width:56px;height:56px;font-size:38px;border-radius:12px;flex:none}
+.lh h2{font-size:24px;margin:0}
+.lh small{display:block;color:var(--mute);font-size:14px}
+.segs{list-style:none;margin:12px 0 0;padding:0}
+.segs li{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
+.segs .t{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.segs .w{font-size:14px;color:var(--mute)}
+.segs .r{text-align:right;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.segs li.boat{opacity:.7}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:var(--b1);color:#1b2022;margin-left:4px}
+.pill.l2{background:var(--b2)}.pill.l3{background:var(--b3);color:#fff}
+.note{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.alerts{margin-bottom:14px;display:grid;gap:8px}
+.al{background:#c7361b;color:#fff;border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.al.old{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.al b{font-family:"Barlow Condensed",sans-serif;font-size:20px;display:block;line-height:1.1}
+.al p{margin:4px 0 0;font-size:15px;overflow-wrap:anywhere}
+.al small{opacity:.8;font-size:13px}
+.al button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.18);cursor:pointer;font-size:20px}
+.al.old button{background:var(--bg)}
+.err{background:#fde8e4;color:#7a1f10;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:none}
+</style>
+<main class="wrap">
+  <div class="alerts" id="alerts" aria-live="polite"></div>
+  <div class="err" id="err"></div>
+  <section class="legs">
+    <article class="card" id="am"></article>
+    <article class="card" id="pm"></article>
+  </section>
+
+<style>
+.strip h2,.set h2{font-size:22px;margin:0 0 4px}
+.strip p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:3px;height:140px;align-items:end}
+.bars div{position:relative;height:100%;display:flex;flex-direction:column;justify-content:end;border-radius:4px}
+.bars div.win{background:var(--win)}
+.bars i{display:block;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
+.bars b{position:absolute;top:2px;left:0;right:0;text-align:center;font-size:11px;font-weight:500;color:var(--mute)}
+.hrs{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:3px;font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--bar)}
+.key span.k2::before{background:var(--win)}
+@media(max-width:520px){.bars b{display:none}.hrs span:nth-child(even){visibility:hidden}}
+</style>
+  <section class="card strip" style="margin-top:14px">
+    <h2>Rain through the day</h2>
+    <p>Heaviest of Kingston or Seattle each hour, in inches. Number on top is chance of rain.</p>
+    <div class="bars" id="bars"></div>
+    <div class="hrs" id="hrs"></div>
+    <div class="key"><span>Rain amount</span><span class="k2">You're riding</span></div>
+  </section>
+
+<style>
+.set{margin-top:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.chips button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-variant-numeric:tabular-nums}
+.chips button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#1b2022;font-weight:600}
+.lbl{font-weight:600;font-size:15px}
+.lbl small{font-weight:400;color:var(--mute)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.f input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+details{margin-top:14px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+details ul{padding-left:18px}
+a{color:var(--b3)}
+</style>
+  <section class="card set">
+    <h2>Your boats and rides</h2>
+    <div class="lbl">Morning boat <small>leaves Kingston</small></div>
+    <div class="chips" id="amChips"></div>
+    <div class="lbl">Evening boat <small>leaves Pier 50</small></div>
+    <div class="chips" id="pmChips"></div>
+    <div class="f">
+      <label>Ride, home ↔ Kingston dock (min)<input id="r1" type="number" inputmode="numeric" min="0" max="120"></label>
+      <label>Ride, Pier 50 ↔ office (min)<input id="r2" type="number" inputmode="numeric" min="0" max="120"></label>
+      <label>Get to the dock early by (min)<input id="buf" type="number" inputmode="numeric" min="0" max="30"></label>
+    </div>
+    <details>
+      <summary>How the 1–3 scale works</summary>
+      <ul>
+        <li><b>1 — Little to none.</b> Under 0.01 in/hr and under 40% chance while you ride.</li>
+        <li><b>2 — Rain jacket at least.</b> Light rain (0.01–0.05 in/hr) or 40%+ chance.</li>
+        <li><b>3 — Full rain kit.</b> 0.05 in/hr or more, or 70%+ chance with steady rain (0.02+).</li>
+        <li>Each direction takes the worst of its two ride legs. The top tag is the worst of both directions, so that's what to pack.</li>
+        <li>Rain uses 15-minute forecast data when it's there, otherwise hourly. Crossings are shown but don't count.</li>
+      </ul>
+      <p>Weekday schedule effective Sept 28, 2026, ~39 min crossing. No weekend service in winter. Check <a href="https://www.kitsaptransit.com/service/fast-ferry/kingston-fast-ferry">Kitsap Transit rider alerts</a> for cancellations and holidays. Weather from <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+{
+const AM=[[325,"5:25a"],[425,"7:05a"],[525,"8:45a"]];   // depart Kingston (min after midnight)
+const PM=[[920,"3:20p"],[1020,"5:00p"],[1125,"6:45p"]]; // depart Pier 50
+const CROSS=39, OFF=3;
+const LOC=[{n:"Kingston",lat:47.7987,lon:-122.4985},{n:"Seattle",lat:47.6019,lon:-122.3389}];
+const LABEL={1:"Little to no rain gear",2:"Rain jacket at least",3:"Full rain kit"};
+const $=id=>document.getElementById(id);
+let S={am:425,pm:1020,r1:20,r2:12,buf:10,day:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem("ferryRain")||"{}"))}catch(e){}
+S.day=null;
+const save=()=>{try{localStorage.setItem("ferryRain",JSON.stringify({am:S.am,pm:S.pm,r1:S.r1,r2:S.r2,buf:S.buf}))}catch(e){}};
+let W=null;
+
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const clock=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=m%60,ap=h<12?"a":"p";h=h%12||12;return h+":"+pad(mm)+ap};
+const dayDate=k=>{const d=new Date();d.setDate(d.getDate()+k);return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function score(rate,prob){
+  if(rate>=0.05||(prob>=70&&rate>=0.02))return 3;
+  if(rate>=0.01||prob>=40)return 2;
+  return 1;
+}
+
+// stats for one location over [a,b) minutes on date ds
+function stats(li,ds,a,b){
+  const d=W[li],h=d.hourly,q=d.minutely_15;
+  let rate=0,tot=0,prob=0,temp=null,wind=0,gust=0,usedQ=false,wetBefore=0;
+  if(q&&q.time){
+    q.time.forEach((t,i)=>{
+      if(t.slice(0,10)!==ds)return;
+      const m=+t.slice(11,13)*60+ +t.slice(14,16), v=q.precipitation[i];
+      if(v==null)return;
+      if(m+15>a&&m<b){usedQ=true;rate=Math.max(rate,v*4);tot+=v}
+    });
+  }
+  h.time.forEach((t,i)=>{
+    if(t.slice(0,10)!==ds)return;
+    const m=+t.slice(11,13)*60;
+    if(m+60>a&&m<b){
+      prob=Math.max(prob,h.precipitation_probability[i]??0);
+      if(!usedQ){rate=Math.max(rate,h.precipitation[i]??0);tot+=(h.precipitation[i]??0)*Math.min(1,(Math.min(b,m+60)-Math.max(a,m))/60)}
+      if(temp==null)temp=h.temperature_2m[i];
+      wind=Math.max(wind,h.wind_speed_10m[i]??0);gust=Math.max(gust,h.wind_gusts_10m[i]??0);
+    }
+    if(m+60>a-180&&m<a)wetBefore+=h.precipitation[i]??0;
+  });
+  return {rate,tot,prob,temp,wind,gust,wetBefore,lvl:score(rate,prob)};
+}
+
+function leg(kind,ds){
+  const r1=S.r1,r2=S.r2,buf=S.buf,segs=[];
+  if(kind==="am"){
+    const D=S.am;
+    segs.push({name:"Ride to Kingston dock",a:D-buf-r1,b:D-buf,li:0,ride:1});
+    segs.push({name:"Fast ferry to Pier 50",a:D,b:D+CROSS,li:1,ride:0});
+    segs.push({name:"Ride Pier 50 to office",a:D+CROSS+OFF,b:D+CROSS+OFF+r2,li:1,ride:1});
+  }else{
+    const E=S.pm;
+    segs.push({name:"Ride office to Pier 50",a:E-buf-r2,b:E-buf,li:1,ride:1});
+    segs.push({name:"Fast ferry to Kingston",a:E,b:E+CROSS,li:0,ride:0});
+    segs.push({name:"Ride Kingston dock home",a:E+CROSS+OFF,b:E+CROSS+OFF+r1,li:0,ride:1});
+  }
+  segs.forEach(s=>s.st=stats(s.li,ds,s.a,s.b));
+  const rides=segs.filter(s=>s.ride);
+  const lvl=Math.max(...rides.map(s=>s.st.lvl));
+  return {segs,lvl,rides};
+}
+
+function notes(L){
+  const n=[],r=L.rides.map(s=>s.st);
+  const tmin=Math.min(...r.map(x=>x.temp??99)),g=Math.max(...r.map(x=>x.gust));
+  if(L.lvl===1&&r.some(x=>x.wetBefore>=0.03))n.push("Dry while you ride, but roads will be wet from earlier rain. Fenders and shoe covers help.");
+  if(tmin<=38)n.push("Near freezing ("+Math.round(tmin)+"°F). Gloves and watch for slick spots.");
+  else if(tmin<=45)n.push("Cold ("+Math.round(tmin)+"°F). Full-finger gloves.");
+  if(g>=25)n.push("Gusts to "+Math.round(g)+" mph. Expect a rougher crossing too.");
+  return n;
+}
+
+function card(el,title,L,ds){
+  const rows=L.segs.map(s=>{
+    const st=s.st, amt=st.tot>=0.005?st.tot.toFixed(2)+" in":"dry";
+    return `<li class="${s.ride?"":"boat"}"><span class="t">${clock(s.a)}</span><span>${esc(s.name)}<br><span class="w">${st.temp!=null?Math.round(st.temp)+"°F · ":""}${st.prob}% chance · wind ${Math.round(st.wind)} mph</span></span><span class="r">${amt}${s.ride?`<span class="pill l${st.lvl}">${st.lvl}</span>`:""}</span></li>`}).join("");
+  const n=notes(L);
+  el.innerHTML=`<div class="lh"><div class="tag l${L.lvl}">${L.lvl}</div><div><h2>${title}</h2><small>${LABEL[L.lvl]}</small></div></div><ul class="segs">${rows}</ul>${n.map(x=>`<p class="note">${esc(x)}</p>`).join("")}`;
+}
+
+function strip(ds,wins){
+  const H=[...Array(17)].map((_,i)=>i+4);
+  const vals=H.map(hr=>{
+    let p=0,pr=0;
+    W.forEach(d=>{const i=d.hourly.time.indexOf(ds+"T"+pad(hr)+":00");if(i>=0){p=Math.max(p,d.hourly.precipitation[i]??0);pr=Math.max(pr,d.hourly.precipitation_probability[i]??0)}});
+    return {hr,p,pr};
+  });
+  const max=Math.max(0.1,...vals.map(v=>v.p));
+  $("bars").innerHTML=vals.map(v=>{
+    const win=wins.some(w=>w.a<(v.hr+1)*60&&w.b>v.hr*60);
+    return `<div class="${win?"win":""}" title="${v.hr}:00 · ${v.p.toFixed(2)} in · ${v.pr}%"><b>${v.pr}</b><i style="height:${Math.max(1.5,v.p/max*82)}%"></i></div>`}).join("");
+  $("hrs").innerHTML=vals.map(v=>`<span>${v.hr%12||12}${v.hr<12?"a":"p"}</span>`).join("");
+}
+
+function render(){
+  if(!W)return;
+  const d=dayDate(S.day),ds=ymd(d),dow=d.getDay();
+  $("d0").setAttribute("aria-pressed",S.day===0);$("d1").setAttribute("aria-pressed",S.day===1);
+  const A=leg("am",ds),P=leg("pm",ds);
+  card($("am"),"Morning · "+clock(S.am)+" boat",A,ds);
+  card($("pm"),"Evening · "+clock(S.pm)+" boat",P,ds);
+  const pack=Math.max(A.lvl,P.lvl);
+  const tag=$("packTag");tag.textContent=pack;tag.className="tag l"+pack;
+  const dn=d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+  $("packHead").textContent="Pack: "+LABEL[pack];
+  let sub=dn+". Morning "+A.lvl+", evening "+P.lvl+".";
+  if(P.lvl>A.lvl)sub+=" Wetter ride home, so bring the gear even if you don't need it this morning.";
+  else if(A.lvl>P.lvl)sub+=" Wetter in the morning; it should ease off by the ride home.";
+  if(dow===0||dow===6)sub+=" No weekday fast ferry on weekends; forecast shown anyway.";
+  $("packSub").textContent=sub;
+  strip(ds,[...A.rides,...P.rides]);
+}
+
+function chips(){
+  const mk=(el,list,key)=>{$(el).innerHTML=list.map(([m,l])=>`<button data-m="${m}" aria-pressed="${S[key]===m}">${l}</button>`).join("");
+    $(el).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=+b.dataset.m;save();chips();render();renderAlerts()}};
+  mk("amChips",AM,"am");mk("pmChips",PM,"pm");
+}
+
+async function load(){
+  $("err").style.display="none";$("updated").textContent="Updating…";
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+LOC.map(l=>l.lat).join(",")+"&longitude="+LOC.map(l=>l.lon).join(",")+
+    "&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m&minutely_15=precipitation"+
+    "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FLos_Angeles&forecast_days=3";
+  try{
+    const r=await fetch(u);if(!r.ok)throw new Error("Weather service returned "+r.status);
+    const j=await r.json();W=Array.isArray(j)?j:[j];
+    if(W.length<2)throw new Error("Unexpected weather response");
+    $("updated").textContent="Forecast updated "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+    render();
+  }catch(e){
+    $("err").textContent="Couldn't load the forecast ("+e.message+"). Check your connection and tap Refresh.";
+    $("err").style.display="block";$("updated").textContent="";
+    $("packHead").textContent="No forecast";$("packSub").textContent="";
+  }
+}
+
+// ---- Kitsap alerts passed in by an iPhone Shortcut: ?alert=<message text> ----
+const AKEY="ferryAlerts";
+const getA=()=>{try{return JSON.parse(localStorage.getItem(AKEY)||"[]")}catch(e){return[]}};
+const setA=a=>{try{localStorage.setItem(AKEY,JSON.stringify(a))}catch(e){}};
+function boatTimes(txt){ // minutes after midnight for every time mentioned, e.g. "7:05 a.m.", "5:00pm"
+  const out=[],re=/(\d{1,2}):(\d{2})\s*([ap])?\.?\s*m?\.?/gi;let m;
+  while((m=re.exec(txt))){const h=+m[1]%12,mm=+m[2],ap=(m[3]||"").toLowerCase();
+    if(ap!=="p")out.push(h*60+mm);   // no a.m./p.m. given: match either
+    if(ap!=="a")out.push((h+12)*60+mm)}
+  return out;
+}
+function intakeAlert(){
+  let txt=null;
+  try{txt=new URLSearchParams(location.search).get("alert")}catch(e){}
+  if(!txt||!txt.trim())return;
+  const a=getA().filter(x=>x.text!==txt.trim());
+  a.unshift({text:txt.trim().slice(0,600),at:Date.now()});
+  setA(a.slice(0,8));
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+}
+function renderAlerts(){
+  const today=ymd(new Date());
+  const a=getA().filter(x=>ymd(new Date(x.at))===today&&!x.hide);
+  $("alerts").innerHTML=a.map((x,i)=>{
+    const ts=boatTimes(x.text),mine=ts.includes(S.am)||ts.includes(S.pm);
+    const head=mine?"Your boat is affected":/cancel/i.test(x.text)?"Fast ferry cancellation":"Fast ferry alert";
+    const t=new Date(x.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    return `<div class="al${mine||/cancel|delay/i.test(x.text)?"":" old"}"><div><b>${esc(head)}</b><p>${esc(x.text)}</p><small>Received ${esc(t)}</small></div><button data-at="${x.at}" aria-label="Dismiss alert">×</button></div>`}).join("");
+}
+$("alerts").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  setA(getA().map(x=>String(x.at)===b.dataset.at?{...x,hide:1}:x));renderAlerts()};
+intakeAlert();renderAlerts();
+
+// default day: after the last evening boat has left, show tomorrow
+const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+S.day=nm>S.pm+CROSS?1:0;
+$("r1").value=S.r1;$("r2").value=S.r2;$("buf").value=S.buf;
+["r1","r2","buf"].forEach(k=>$(k).addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(!isNaN(v)&&v>=0){S[k]=v;save();render()}}));
+$("d0").onclick=()=>{S.day=0;render()};$("d1").onclick=()=>{S.day=1;render()};
+$("refresh").onclick=load;
+chips();load();
+}
+</script>
+</body>
+</html>
