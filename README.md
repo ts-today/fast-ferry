@@ -1,13 +1,13 @@
-[README.md](https://github.com/user-attachments/files/36242174/README.md)
+[README-2.md](https://github.com/user-attachments/files/36242487/README-2.md)
 # Ferry Commute Rain
 
-A one-page web app for biking to work on the Kitsap Transit Kingston–Seattle fast ferry. Open it in the morning and it tells you how much rain gear to pack for both rides: to work and home again.
+A one-page web app for a drive-bike-ferry-bike commute on the Kitsap Transit Kingston–Seattle fast ferry. Open it in the morning and it tells you how much rain gear to pack for both rides: to work and home again.
 
 ## What it shows
 
 - **Pack rating (1–3)**: the worse of your morning and evening rides, so you leave the house with the right gear for the trip home too.
-- **Leave home / home by**: when to leave the house for your morning boat, and roughly when you'll get home on your evening boat, counting the drive on park & ride days.
-- **Morning and evening cards**: each splits the trip into ride to the dock, crossing, and ride after landing. Every part shows its time, rain amount, chance of rain, temperature and wind. Each ride gets its own 1–3 rating.
+- **Leave home / home by**: when to leave the house for your morning boat, and roughly when you'll get home on your evening boat, including the drive.
+- **Morning and evening cards**: each splits the trip into drive, ride to the dock, crossing, and ride after landing (home → park & ride → Kingston dock → Pier 50 → office, and the reverse). Every part shows its time, rain amount, chance of rain, temperature and wind. Each ride gets its own 1–3 rating.
 - **Hourly rain strip (4am–8pm)**: the heavier of Kingston or Seattle each hour, with your riding times highlighted.
 - **Ride notes**: wet roads from earlier rain, cold enough for gloves, and gusts strong enough to make a rough crossing.
 - **Today / Tomorrow**: switches to tomorrow on its own once your evening boat has left.
@@ -21,7 +21,7 @@ A one-page web app for biking to work on the Kitsap Transit Kingston–Seattle f
 | 2 | Rain jacket at least | 0.01–0.05 in/hr, or 40%+ chance |
 | 3 | Full rain kit | 0.05+ in/hr, or 70%+ chance with 0.02+ in/hr |
 
-Each direction is rated by the worse of its bike rides. Crossings and drives are shown but don't count toward the rating. On drive days, the ride between the park & ride and the dock still counts.
+Each direction is rated by the worse of its two bike rides: park & ride ↔ Kingston dock, and Pier 50 ↔ office. Drives and crossings are shown but don't count toward the rating.
 
 ## Ferry schedule
 
@@ -61,8 +61,7 @@ To update the app, go to **Add file → Upload files**, drag in the new `index.h
 ## First-time setup on your phone
 
 1. Open the app address in **Safari** and check that the forecast loads.
-2. Under **Your boats and rides**, pick your morning and evening boats. For each direction, choose **Bike from home** or **Drive + bike from park & ride**, then set:
-   - Ride time between home and the Kingston dock
+2. Under **Your boats and rides**, pick your morning and evening boats and set:
    - Drive time between home and the park & ride (default 20 min)
    - Ride time between the park & ride and the Kingston dock (default 10 min)
    - Ride time between Pier 50 and the office
