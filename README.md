@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36239836/README.md)
+[README.md](https://github.com/user-attachments/files/36240044/README.md)
 # Ferry Commute Rain
 
 A one-page web app for biking to work on the Kitsap Transit Kingston–Seattle fast ferry. Open it in the morning and it tells you how much rain gear to pack for both rides: to work and home again.
@@ -6,6 +6,7 @@ A one-page web app for biking to work on the Kitsap Transit Kingston–Seattle f
 ## What it shows
 
 - **Pack rating (1–3)**: the worse of your morning and evening rides, so you leave the house with the right gear for the trip home too.
+- **Leave home / home by**: when to leave the house for your morning boat, and roughly when you'll get home on your evening boat, counting the drive on park & ride days.
 - **Morning and evening cards**: each splits the trip into ride to the dock, crossing, and ride after landing. Every part shows its time, rain amount, chance of rain, temperature and wind. Each ride gets its own 1–3 rating.
 - **Hourly rain strip (4am–8pm)**: the heavier of Kingston or Seattle each hour, with your riding times highlighted.
 - **Ride notes**: wet roads from earlier rain, cold enough for gloves, and gusts strong enough to make a rough crossing.
@@ -20,7 +21,7 @@ A one-page web app for biking to work on the Kitsap Transit Kingston–Seattle f
 | 2 | Rain jacket at least | 0.01–0.05 in/hr, or 40%+ chance |
 | 3 | Full rain kit | 0.05+ in/hr, or 70%+ chance with 0.02+ in/hr |
 
-Each direction is rated by the worse of its two rides. Crossings are shown but don't count toward the rating.
+Each direction is rated by the worse of its bike rides. Crossings and drives are shown but don't count toward the rating. On drive days, the ride between the park & ride and the dock still counts.
 
 ## Ferry schedule
 
@@ -43,18 +44,27 @@ const PM=[[920,"3:20p"],[1020,"5:00p"],[1125,"6:45p"]]; // depart Pier 50
 
 ## Hosting on GitHub Pages
 
-1. Create a public repository (for example `ferry`) with a README.
-2. Upload the app as `index.html`. Use **Add file → Upload files → Commit changes**. On a phone, switch Safari to **Request Desktop Website** if the button is missing.
-3. Go to **Settings → Pages** and set **Branch: main, /(root)**, then **Save**.
-4. After a minute or two the app is live at `https://USERNAME.github.io/ferry/`.
+From a desktop browser:
 
-To update the app, upload a new `index.html` to replace the old one.
+1. **Prepare the files.** Put `index.html` (the app) and `README.md` in one folder on your computer.
+2. **Create the repository.** At github.com, click **+** (top right) → **New repository**.
+   - Name: `ferry`
+   - Visibility: **Public** (free Pages needs a public repo)
+   - Leave **Add a README** unchecked, since you're uploading your own
+   - Click **Create repository**
+3. **Upload the files.** On the new repo's page, click the **uploading an existing file** link (or **Add file → Upload files**). Drag `index.html` and `README.md` into the browser window, then click **Commit changes**.
+4. **Turn on Pages.** Go to the repo's **Settings** tab → **Pages** (left sidebar). Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main** and folder to **/(root)**, then click **Save**.
+5. **Get the address.** After a minute or two, refresh the Pages settings. A banner shows **Your site is live at `https://USERNAME.github.io/ferry/`**. Open it to check the forecast loads, then send the link to your phone.
+
+To update the app, go to **Add file → Upload files**, drag in the new `index.html`, and click **Commit changes**. It replaces the old file, and the site updates within a couple of minutes. The **Actions** tab shows a green check when it's done.
 
 ## First-time setup on your phone
 
 1. Open the app address in **Safari** and check that the forecast loads.
-2. Under **Your boats and rides**, pick your morning and evening boats and set:
+2. Under **Your boats and rides**, pick your morning and evening boats. For each direction, choose **Bike from home** or **Drive + bike from park & ride**, then set:
    - Ride time between home and the Kingston dock
+   - Drive time between home and the park & ride (default 20 min)
+   - Ride time between the park & ride and the Kingston dock (default 10 min)
    - Ride time between Pier 50 and the office
    - How early you want to reach the dock (default 10 min)
 
