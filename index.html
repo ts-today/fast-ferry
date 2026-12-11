@@ -66,6 +66,7 @@ main{padding:18px 0 40px}
 .lh .tag{width:56px;height:56px;font-size:38px;border-radius:12px;flex:none}
 .lh h2{font-size:24px;margin:0}
 .lh small{display:block;color:var(--mute);font-size:14px}
+.when{margin:12px 0 0;font-size:18px}.when b{font-family:"Barlow Condensed",sans-serif;font-size:26px}
 .segs{list-style:none;margin:12px 0 0;padding:0}
 .segs li{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
 .segs .t{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -136,8 +137,14 @@ a{color:var(--b3)}
     <div class="chips" id="amChips"></div>
     <div class="lbl">Evening boat <small>leaves Pier 50</small></div>
     <div class="chips" id="pmChips"></div>
+    <div class="lbl">Morning, home to Kingston</div>
+    <div class="chips" id="amMode"></div>
+    <div class="lbl">Evening, Kingston to home</div>
+    <div class="chips" id="pmMode"></div>
     <div class="f">
       <label>Ride, home ↔ Kingston dock (min)<input id="r1" type="number" inputmode="numeric" min="0" max="120"></label>
+      <label>Drive, home ↔ park &amp; ride (min)<input id="drive" type="number" inputmode="numeric" min="0" max="120"></label>
+      <label>Ride, park &amp; ride ↔ Kingston dock (min)<input id="rp" type="number" inputmode="numeric" min="0" max="120"></label>
       <label>Ride, Pier 50 ↔ office (min)<input id="r2" type="number" inputmode="numeric" min="0" max="120"></label>
       <label>Get to the dock early by (min)<input id="buf" type="number" inputmode="numeric" min="0" max="30"></label>
     </div>
@@ -148,7 +155,7 @@ a{color:var(--b3)}
         <li><b>2 — Rain jacket at least.</b> Light rain (0.01–0.05 in/hr) or 40%+ chance.</li>
         <li><b>3 — Full rain kit.</b> 0.05 in/hr or more, or 70%+ chance with steady rain (0.02+).</li>
         <li>Each direction takes the worst of its two ride legs. The top tag is the worst of both directions, so that's what to pack.</li>
-        <li>Rain uses 15-minute forecast data when it's there, otherwise hourly. Crossings are shown but don't count.</li>
+        <li>Rain uses 15-minute forecast data when it's there, otherwise hourly. Crossings and drives are shown but don't count; the bike leg from the park &amp; ride does.</li>
       </ul>
       <p>Weekday schedule effective Sept 28, 2026, ~39 min crossing. No weekend service in winter. Check <a href="https://www.kitsaptransit.com/service/fast-ferry/kingston-fast-ferry">Kitsap Transit rider alerts</a> for cancellations and holidays. Weather from <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
     </details>
@@ -163,10 +170,10 @@ const CROSS=39, OFF=3;
 const LOC=[{n:"Kingston",lat:47.7987,lon:-122.4985},{n:"Seattle",lat:47.6019,lon:-122.3389}];
 const LABEL={1:"Little to no rain gear",2:"Rain jacket at least",3:"Full rain kit"};
 const $=id=>document.getElementById(id);
-let S={am:425,pm:1020,r1:20,r2:12,buf:10,day:null};
+let S={am:425,pm:1020,r1:20,r2:12,buf:10,drive:20,rp:10,amMode:"bike",pmMode:"bike",day:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem("ferryRain")||"{}"))}catch(e){}
 S.day=null;
-const save=()=>{try{localStorage.setItem("ferryRain",JSON.stringify({am:S.am,pm:S.pm,r1:S.r1,r2:S.r2,buf:S.buf}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("ferryRain",JSON.stringify({am:S.am,pm:S.pm,r1:S.r1,r2:S.r2,buf:S.buf,drive:S.drive,rp:S.rp,amMode:S.amMode,pmMode:S.pmMode}))}catch(e){}};
 let W=null;
 
 const pad=n=>String(n).padStart(2,"0");
@@ -208,22 +215,26 @@ function stats(li,ds,a,b){
 }
 
 function leg(kind,ds){
-  const r1=S.r1,r2=S.r2,buf=S.buf,segs=[];
+  const r2=S.r2,buf=S.buf,segs=[];
+  const drv=(kind==="am"?S.amMode:S.pmMode)==="drive";
+  const r1=drv?S.rp:S.r1, dv=S.drive;
   if(kind==="am"){
-    const D=S.am;
-    segs.push({name:"Ride to Kingston dock",a:D-buf-r1,b:D-buf,li:0,ride:1});
+    const D=S.am, rs=D-buf-r1;
+    if(drv)segs.push({name:"Drive to park & ride",a:rs-dv,b:rs,li:0,ride:0});
+    segs.push({name:drv?"Ride park & ride to Kingston dock":"Ride to Kingston dock",a:rs,b:D-buf,li:0,ride:1});
     segs.push({name:"Fast ferry to Pier 50",a:D,b:D+CROSS,li:1,ride:0});
     segs.push({name:"Ride Pier 50 to office",a:D+CROSS+OFF,b:D+CROSS+OFF+r2,li:1,ride:1});
   }else{
-    const E=S.pm;
+    const E=S.pm, land=E+CROSS+OFF;
     segs.push({name:"Ride office to Pier 50",a:E-buf-r2,b:E-buf,li:1,ride:1});
     segs.push({name:"Fast ferry to Kingston",a:E,b:E+CROSS,li:0,ride:0});
-    segs.push({name:"Ride Kingston dock home",a:E+CROSS+OFF,b:E+CROSS+OFF+r1,li:0,ride:1});
+    segs.push({name:drv?"Ride Kingston dock to park & ride":"Ride Kingston dock home",a:land,b:land+r1,li:0,ride:1});
+    if(drv)segs.push({name:"Drive home",a:land+r1,b:land+r1+dv,li:0,ride:0});
   }
   segs.forEach(s=>s.st=stats(s.li,ds,s.a,s.b));
   const rides=segs.filter(s=>s.ride);
   const lvl=Math.max(...rides.map(s=>s.st.lvl));
-  return {segs,lvl,rides};
+  return {segs,lvl,rides,start:segs[0].a,end:segs[segs.length-1].b};
 }
 
 function notes(L){
@@ -241,7 +252,7 @@ function card(el,title,L,ds){
     const st=s.st, amt=st.tot>=0.005?st.tot.toFixed(2)+" in":"dry";
     return `<li class="${s.ride?"":"boat"}"><span class="t">${clock(s.a)}</span><span>${esc(s.name)}<br><span class="w">${st.temp!=null?Math.round(st.temp)+"°F · ":""}${st.prob}% chance · wind ${Math.round(st.wind)} mph</span></span><span class="r">${amt}${s.ride?`<span class="pill l${st.lvl}">${st.lvl}</span>`:""}</span></li>`}).join("");
   const n=notes(L);
-  el.innerHTML=`<div class="lh"><div class="tag l${L.lvl}">${L.lvl}</div><div><h2>${title}</h2><small>${LABEL[L.lvl]}</small></div></div><ul class="segs">${rows}</ul>${n.map(x=>`<p class="note">${esc(x)}</p>`).join("")}`;
+  el.innerHTML=`<div class="lh"><div class="tag l${L.lvl}">${L.lvl}</div><div><h2>${title}</h2><small>${LABEL[L.lvl]}</small></div></div><p class="when">${el.id==="am"?"Leave home by <b>"+clock(L.start)+"</b>":"Home about <b>"+clock(L.end)+"</b>"}</p><ul class="segs">${rows}</ul>${n.map(x=>`<p class="note">${esc(x)}</p>`).join("")}`;
 }
 
 function strip(ds,wins){
@@ -269,7 +280,7 @@ function render(){
   const tag=$("packTag");tag.textContent=pack;tag.className="tag l"+pack;
   const dn=d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
   $("packHead").textContent="Pack: "+LABEL[pack];
-  let sub=dn+". Morning "+A.lvl+", evening "+P.lvl+".";
+  let sub=dn+". Leave home "+clock(A.start)+", home about "+clock(P.end)+". Morning "+A.lvl+", evening "+P.lvl+".";
   if(P.lvl>A.lvl)sub+=" Wetter ride home, so bring the gear even if you don't need it this morning.";
   else if(A.lvl>P.lvl)sub+=" Wetter in the morning; it should ease off by the ride home.";
   if(dow===0||dow===6)sub+=" No weekday fast ferry on weekends; forecast shown anyway.";
@@ -281,6 +292,9 @@ function chips(){
   const mk=(el,list,key)=>{$(el).innerHTML=list.map(([m,l])=>`<button data-m="${m}" aria-pressed="${S[key]===m}">${l}</button>`).join("");
     $(el).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=+b.dataset.m;save();chips();render();renderAlerts()}};
   mk("amChips",AM,"am");mk("pmChips",PM,"pm");
+  const md=(el,key)=>{$(el).innerHTML=[["bike","Bike from home"],["drive","Drive + bike from park & ride"]].map(([v,l])=>`<button data-v="${v}" aria-pressed="${S[key]===v}">${l}</button>`).join("");
+    $(el).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;save();chips();render()}};
+  md("amMode","amMode");md("pmMode","pmMode");
 }
 
 async function load(){
@@ -337,8 +351,8 @@ intakeAlert();renderAlerts();
 // default day: after the last evening boat has left, show tomorrow
 const now=new Date(),nm=now.getHours()*60+now.getMinutes();
 S.day=nm>S.pm+CROSS?1:0;
-$("r1").value=S.r1;$("r2").value=S.r2;$("buf").value=S.buf;
-["r1","r2","buf"].forEach(k=>$(k).addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(!isNaN(v)&&v>=0){S[k]=v;save();render()}}));
+$("r1").value=S.r1;$("r2").value=S.r2;$("buf").value=S.buf;$("drive").value=S.drive;$("rp").value=S.rp;
+["r1","r2","buf","drive","rp"].forEach(k=>$(k).addEventListener("input",e=>{const v=parseInt(e.target.value,10);if(!isNaN(v)&&v>=0){S[k]=v;save();render()}}));
 $("d0").onclick=()=>{S.day=0;render()};$("d1").onclick=()=>{S.day=1;render()};
 $("refresh").onclick=()=>load();
 // Safari often restores an old tab without reloading: refresh if the forecast is 15+ min old
